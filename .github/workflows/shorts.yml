@@ -1,0 +1,36 @@
+name: Auto Shorts Pipeline
+
+on:
+  workflow_dispatch:
+    inputs:
+      video_url:
+        description: "Video URL"
+        required: true
+        type: string
+
+jobs:
+  download:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Install tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+          pip install yt-dlp
+
+      - name: Download video
+        run: |
+          mkdir -p videos
+          yt-dlp \
+            -f "bv*[height<=1080]+ba/b[height<=1080]" \
+            --merge-output-format mp4 \
+            -o "videos/video.%(ext)s" \
+            "${{ inputs.video_url }}"
+
+      - name: Save video
+        uses: actions/upload-artifact@v4
+        with:
+          name: downloaded-video
+          path: videos/
+          retention-days: 1
